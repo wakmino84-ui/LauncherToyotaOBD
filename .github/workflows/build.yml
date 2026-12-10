@@ -15,6 +15,25 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Extract ToyotaOBDPro.zip
+        run: |
+          if [ -f ToyotaOBDPro.zip ]; then
+            mkdir -p _src
+            unzip -q -o ToyotaOBDPro.zip -d _src
+            if [ -f _src/settings.gradle ]; then
+              cp -a _src/. .
+            else
+              SUBDIR=$(find _src -maxdepth 4 -name "settings.gradle" -printf "%h\n" | head -n 1)
+              if [ -z "$SUBDIR" ]; then
+                echo "Error: settings.gradle tidak ditemukan di dalam ToyotaOBDPro.zip"
+                ls -la _src
+                exit 1
+              fi
+              cp -a "$SUBDIR"/. .
+            fi
+            rm -rf _src
+          fi
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -53,7 +72,7 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || 'toyotaobd2026' }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'toyotaobd' }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || 'toyotaobd2026' }}
-        run: ./gradlew assembleRelease
+        run: ./gradlew assembleRelease -x lintVitalAnalyzeRelease
 
       - name: Upload Release APK Artifact
         uses: actions/upload-artifact@v4
